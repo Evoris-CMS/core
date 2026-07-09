@@ -14,10 +14,10 @@ Guidance for AI assistants working in this repository.
 
 ```bash
 composer install          # install dependencies (composer.lock is gitignored)
-vendor/bin/phpunit        # run tests (PHPUnit ^12; note: tests/ does not exist yet)
+vendor/bin/phpunit        # run tests (PHPUnit ^12, configured via phpunit.xml)
 ```
 
-There is no linter, code-style, static-analysis, or CI configuration in this repo.
+Unit tests live in `tests/` (namespace `Evoris\Core\Tests\`), mirroring the `src/` structure; shared test doubles go in `tests/Fixtures/`. There is no linter, code-style, static-analysis, or CI configuration in this repo.
 
 ## Architecture
 
@@ -64,5 +64,4 @@ There is no linter, code-style, static-analysis, or CI configuration in this rep
 - **Load-bearing typos in directory/namespace names**: `src/Atrribute/` (namespace `Evoris\Core\Atrribute`) and `src/DependecyInjection/` (namespace `Evoris\Core\DependecyInjection`). Do **not** fix the spelling without renaming directories, namespaces, and every import together. Note that `services.xml` excludes the *correctly spelled* `DependencyInjection`, so the typo'd directory currently *does* get registered as services.
 - **Dangling references (work in progress)**: `Evoris\Core\Page\PageInterface` and `Evoris\Core\Service\PageUtillity` are imported in several files (`Webspace`, `PageNormalizer`, events, `AddPage`) but the classes do not exist in this repo. Similarly, `PageController::listAction()` calls `$page->parent()` although the aggregate stores pages as arrays. Expect fatal errors on these paths; don't assume the codebase is fully consistent.
 - **Templates come from the host app**: controllers render `webspace/create.html.twig`, `page/list.html.twig`, `page/create.html.twig`, which are not in this repo. Only `page.html.twig` ships in `src/Resources/templates/` (available as `@evoris/page.html.twig`).
-- `PageNormalizer` (`src/Normalizer/PageNormalizer.php`) is a patchlevel hydrator normalizer that resolves page classes via `get_declared_classes()` — it only finds classes already loaded.
-- There is no `tests/` directory yet despite the PHPUnit dev dependency and autoload-dev mapping; create it at the repo root when adding tests.
+- `PageNormalizer` (`src/Normalizer/PageNormalizer.php`) is a patchlevel hydrator normalizer that resolves page classes via `get_declared_classes()` — it only finds classes already loaded. It is untested because it depends on the missing `PageInterface`.
