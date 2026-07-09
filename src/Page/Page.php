@@ -3,12 +3,13 @@
 namespace Evoris\Core\Page;
 
 use Evoris\Core\Atrribute as Core;
-use Evoris\Core\Id\PageId;
 
 #[Core\Page(name: 'page', template: '@evoris/page.html.twig')]
-class Page
+final class Page implements PageInterface
 {
-    public string $content;
+    public function __construct(public string $content = '')
+    {
+    }
 
     public function content(): string
     {

@@ -4,14 +4,13 @@ namespace Evoris\Core\Listener;
 
 use Evoris\Core\Projection\PageProjection;
 use Evoris\Core\Service\PageRegistry;
-use Evoris\Core\Service\PageService;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\Serializer\SerializerInterface;
 use Twig\Environment;
 
-class RequestListener
+final class RequestListener
 {
     public function __construct(
         private readonly PageProjection $pageProjection,
@@ -27,7 +26,7 @@ class RequestListener
         RequestEvent $event,
     ): void
     {
-        if($event->isMainRequest()) {
+        if(!$event->isMainRequest()) {
             return;
         }
 

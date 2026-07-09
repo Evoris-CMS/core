@@ -5,15 +5,9 @@ namespace Evoris\Core\Service;
 use Evoris\Core\Atrribute\Page;
 use Evoris\Core\Exception\PageException;
 use Evoris\Core\Id\PageId;
-use Symfony\Component\DependencyInjection\Container;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
-class PageService
+final class PageService
 {
-    public function __construct(private readonly array $classesByTag)
-    {
-    }
-    
     public static function getPageName(object $page): string
     {
         $refl = new \ReflectionClass($page);
@@ -76,7 +70,4 @@ class PageService
 
         throw PageException::idPropertyMissing($page);
     }
-    
-    
-
 }

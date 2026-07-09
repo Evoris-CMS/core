@@ -3,25 +3,26 @@
 namespace Evoris\Core\Normalizer;
 
 use Evoris\Core\Atrribute\Page as PageAttribute;
-use Evoris\Core\Page\Page;
 use Evoris\Core\Page\PageInterface;
 use Patchlevel\Hydrator\Normalizer\InvalidArgument;
 use Patchlevel\Hydrator\Normalizer\Normalizer;
+use Symfony\Component\Serializer\Encoder\JsonEncoder;
+use Symfony\Component\Serializer\Normalizer\PropertyNormalizer;
+use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Serializer\SerializerInterface;
 
 #[\Attribute(\Attribute::TARGET_CLASS|\Attribute::TARGET_PROPERTY)]
-class PageNormalizer implements Normalizer
+final class PageNormalizer implements Normalizer
 {
+    /** @var array<string, class-string> */
     private static array $pageClass = [];
 
-    public function __construct(
-        private readonly SerializerInterface $serializer
-    ) {}
+    private ?SerializerInterface $serializer = null;
 
     public function normalize(mixed $value): string
     {
-        if(!$value instanceof Page) {
-            throw InvalidArgument::withWrongType(Page::class, $value);
+        if(!$value instanceof PageInterface) {
+            throw InvalidArgument::withWrongType(PageInterface::class, $value);
         }
 
         $refl = new \ReflectionClass($value);
@@ -32,9 +33,12 @@ class PageNormalizer implements Normalizer
             throw new InvalidArgument(sprintf('Page must have a attribute %s', PageAttribute::class));
         }
 
-        $data = ['class' => $attributes[0]->name, 'data' => $this->serializer->serialize($value, 'json')];
+        $data = [
+            'class' => $attributes[0]->newInstance()->name,
+            'data' => $this->serializer()->serialize($value, 'json'),
+        ];
 
-        return $this->serializer->serialize($data, 'json');
+        return json_encode($data, JSON_THROW_ON_ERROR);
     }
 
     public function denormalize(mixed $value): PageInterface|null
@@ -43,16 +47,20 @@ class PageNormalizer implements Normalizer
             return null;
         }
 
-        $data = $this->serializer->deserialize($value, 'array', 'json');
+        $data = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
 
-        $object = $this->serializer->deserialize($data['data'], self::getPageClass($data['class']), 'json');
+        $object = $this->serializer()->deserialize($data['data'], self::getPageClass($data['class']), 'json');
 
         if($object instanceof PageInterface) {
             return $object;
         }
 
         throw new InvalidArgument(sprintf('Class %s is not a page', $data['class']));
+    }
 
+    private function serializer(): SerializerInterface
+    {
+        return $this->serializer ??= new Serializer([new PropertyNormalizer()], [new JsonEncoder()]);
     }
 
     private static function getPageClasses(): array
@@ -62,7 +70,11 @@ class PageNormalizer implements Normalizer
         }
 
         foreach (get_declared_classes() as $class) {
-            $reflection = new \ReflectionClass($class);
+            try {
+                $reflection = new \ReflectionClass($class);
+            } catch (\ReflectionException) {
+                continue;
+            }
 
             if(!$reflection->implementsInterface(PageInterface::class)) {
                 continue;
@@ -73,7 +85,7 @@ class PageNormalizer implements Normalizer
                 continue;
             }
 
-            self::$pageClass[$attributes[0]->name] = $class;
+            self::$pageClass[$attributes[0]->newInstance()->name] = $class;
         }
 
         return self::$pageClass;
@@ -89,5 +101,4 @@ class PageNormalizer implements Normalizer
 
         return $pageClasses[$class];
     }
-
 }

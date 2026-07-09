@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Seiten – {{ host }}</title>
+</head>
+<body>
+    <h1>Seiten für {{ host }}</h1>
+
+    {% if errors is defined and errors is not empty %}
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <p><a href="{{ path('evoris_create_page', {webspaceId: webspaceId}) }}">Neue Seite anlegen</a></p>
+
+    {% if pages is empty %}
+        <p>Es sind noch keine Seiten vorhanden.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Titel</th>
+                    <th>Slug</th>
+                    <th>Typ</th>
+                    <th>Veröffentlicht</th>
+                    <th>Aktionen</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for id, page in pages %}
+                    <tr>
+                        <td>{{ page.title }}</td>
+                        <td>{{ page.slug }}</td>
+                        <td>{{ page.type }}</td>
+                        <td>{{ page.deployed ? 'Ja' : 'Nein' }}</td>
+                        <td>
+                            <a href="{{ path('evoris_edit_page', {webspaceId: webspaceId, pageId: id}) }}">Bearbeiten</a>
+                            <form method="post" action="{{ path('evoris_deploy_page', {webspaceId: webspaceId, pageId: id}) }}" style="display:inline">
+                                <button type="submit">Veröffentlichen</button>
+                            </form>
+                            <form method="post" action="{{ path('evoris_remove_page', {webspaceId: webspaceId, pageId: id}) }}" style="display:inline">
+                                <button type="submit">Löschen</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</body>
+</html>

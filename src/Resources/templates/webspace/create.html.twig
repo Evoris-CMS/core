@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Webspace anlegen</title>
+</head>
+<body>
+    <h1>Webspace anlegen</h1>
+
+    {% if errors is not empty %}
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if success %}
+        <p>Der Webspace wurde erfolgreich angelegt.</p>
+        {% if webspaceId %}
+            <p><a href="{{ path('evoris_list_pages', {webspaceId: webspaceId}) }}">Zur Seitenübersicht</a></p>
+        {% endif %}
+    {% endif %}
+
+    <form method="post">
+        <p>
+            <label for="hostname">Hostname</label><br>
+            <input type="text" id="hostname" name="hostname" value="{{ hostname }}">
+        </p>
+        <p>
+            <button type="submit">Webspace anlegen</button>
+        </p>
+    </form>
+</body>
+</html>

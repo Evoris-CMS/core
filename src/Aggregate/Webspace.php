@@ -5,18 +5,18 @@ namespace Evoris\Core\Aggregate;
 use Evoris\Core\Command\AddPage;
 use Evoris\Core\Command\CreateWebspace;
 use Evoris\Core\Command\DeployPage;
+use Evoris\Core\Command\RemovePage;
+use Evoris\Core\Command\UpdatePage;
 use Evoris\Core\Event\PageAdded;
 use Evoris\Core\Event\PagePublish;
 use Evoris\Core\Event\PageRemoved;
 use Evoris\Core\Event\PageUpdated;
 use Evoris\Core\Event\WebspaceCreated;
+use Evoris\Core\Exception\PageException;
 use Evoris\Core\Id\PageId;
 use Evoris\Core\Id\WebspaceId;
-use Evoris\Core\Page\PageInterface;
 use Evoris\Core\Service\PageService;
-use Evoris\Core\Service\PageUtillity;
 use Patchlevel\EventSourcing\Aggregate\BasicAggregateRoot;
-use Patchlevel\EventSourcing\Aggregate\Uuid;
 use Patchlevel\EventSourcing\Attribute\Aggregate;
 use Patchlevel\EventSourcing\Attribute\Apply;
 use Patchlevel\EventSourcing\Attribute\Handle;
@@ -31,7 +31,7 @@ final class Webspace extends BasicAggregateRoot
 
     private string $host;
 
-    /** @var array<string,object> */
+    /** @var array<string, array{slug: string, parent: ?string, title: string, type: string, content: string, deployed: bool}> */
     private array $pages = [];
 
     public function id(): WebspaceId
@@ -45,16 +45,13 @@ final class Webspace extends BasicAggregateRoot
     }
 
     /**
-     * @return array<string> page ids as strings
+     * @return array<string, array{slug: string, parent: ?string, title: string, type: string, content: string, deployed: bool}> pages keyed by page id
      */
     public function pages(): array
     {
         return $this->pages;
     }
 
-    /**
-     * @param list<Uuid> $pages
-     */
     public static function create(WebspaceId $id, string $host): self
     {
         $self = new self();
@@ -68,6 +65,10 @@ final class Webspace extends BasicAggregateRoot
         $path = [$slug];
 
         while($parentId !== null) {
+            if(!isset($this->pages[$parentId])) {
+                throw PageException::pageNotFoundById($parentId);
+            }
+
             $parent = $this->pages[$parentId];
             $path[] = $parent['slug'];
             $parentId = $parent['parent'];
@@ -80,7 +81,7 @@ final class Webspace extends BasicAggregateRoot
     public function createWebspace(CreateWebspace $command): void
     {
         $this->recordThat(new WebspaceCreated(
-            $command->id,
+            $command->webspaceId,
             $command->host
         ));
     }
@@ -113,12 +114,68 @@ final class Webspace extends BasicAggregateRoot
     }
 
     #[Handle]
-    public function deployPage(DeployPage $command, SerializerInterface $serializer): void
+    public function updatePage(UpdatePage $command, SerializerInterface $serializer): void
     {
+        $id = $command->pageId->toString();
+
+        if(!isset($this->pages[$id])) {
+            throw PageException::pageNotFoundById($id);
+        }
+
+        $page = $command->page;
+
+        $serializedPage = $serializer->serialize($page, 'json');
+        $deserializedPage = $serializer->deserialize($serializedPage, $page::class, 'json');
+
+        if(serialize($page) !== serialize($deserializedPage)) {
+            throw new \Exception('Page is not valid');
+        }
+
+        $this->recordThat(new PageUpdated(
+            $this->id,
+            $command->pageId,
+            $command->title,
+            $serializedPage,
+        ));
+    }
+
+    #[Handle]
+    public function removePage(RemovePage $command): void
+    {
+        $id = $command->pageId->toString();
+
+        if(!isset($this->pages[$id])) {
+            throw PageException::pageNotFoundById($id);
+        }
+
+        foreach ($this->pages as $page) {
+            if($page['parent'] === $id) {
+                throw PageException::pageHasChildren($id);
+            }
+        }
+
+        $this->recordThat(new PageRemoved(
+            $this->id,
+            $command->pageId,
+        ));
+    }
+
+    #[Handle]
+    public function deployPage(DeployPage $command): void
+    {
+        $id = $command->pageId->toString();
+
+        if(!isset($this->pages[$id])) {
+            throw PageException::pageNotFoundById($id);
+        }
+
+        $page = $this->pages[$id];
+
         $this->recordThat(new PagePublish(
             $this->id,
-            $command->path,
-            $serializer->serialize($command->page, 'json')
+            $command->pageId,
+            $this->extractPath($page['slug'], $page['parent']),
+            $page['content'],
         ));
     }
 
@@ -137,10 +194,11 @@ final class Webspace extends BasicAggregateRoot
         if (!array_key_exists($id, $this->pages)) {
             $this->pages[$id] = [
                 'slug' => $event->slug,
-                'parent' => $event->parentId,
+                'parent' => $event->parentId?->toString(),
                 'title' => $event->title,
                 'type' => $event->type,
-                'content' => $event->serializedPage
+                'content' => $event->serializedPage,
+                'deployed' => false,
             ];
         }
     }
@@ -148,19 +206,25 @@ final class Webspace extends BasicAggregateRoot
     #[Apply]
     protected function applyPageUpdated(PageUpdated $event): void
     {
-        $id = $event->page->id()->toString();
+        $id = $event->pageId->toString();
         if (array_key_exists($id, $this->pages)) {
-            $this->pages[$id] = $event->page;
+            $this->pages[$id]['title'] = $event->title;
+            $this->pages[$id]['content'] = $event->serializedPage;
         }
     }
 
     #[Apply]
     protected function applyWebspacePageRemoved(PageRemoved $event): void
     {
+        unset($this->pages[$event->pageId->toString()]);
+    }
+
+    #[Apply]
+    protected function applyPagePublish(PagePublish $event): void
+    {
         $id = $event->pageId->toString();
-        $this->pages = array_values(array_filter(
-            $this->pages,
-            static fn (string $existing) => $existing !== $id
-        ));
+        if (array_key_exists($id, $this->pages)) {
+            $this->pages[$id]['deployed'] = true;
+        }
     }
 }

@@ -14,7 +14,7 @@ use Twig\Environment;
 
 #[AsController]
 #[Route(path: '/webspace', name: 'create_webspace', methods: ['GET', 'POST'])]
-class CreateWebspaceAction
+final class CreateWebspaceAction
 {
     private readonly Repository $evorisWebspaceRepository;
     public function __construct(
@@ -29,6 +29,7 @@ class CreateWebspaceAction
         $hostname = '';
         $errors = [];
         $success = false;
+        $webspaceId = null;
 
         if ($request->isMethod('POST')) {
             $hostname = trim((string) $request->request->get('hostname', ''));
@@ -41,13 +42,15 @@ class CreateWebspaceAction
                 $this->evorisWebspaceRepository->save($webspace);
 
                 $success = true;
+                $webspaceId = $id->toString();
             }
         }
 
-        $html = $this->twig->render('webspace/create.html.twig', [
+        $html = $this->twig->render('@evoris/webspace/create.html.twig', [
             'hostname' => $hostname,
             'errors' => $errors,
             'success' => $success,
+            'webspaceId' => $webspaceId,
         ]);
 
         return new Response($html);
