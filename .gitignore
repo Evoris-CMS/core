@@ -1,4 +1,5 @@
 .junie
 .idea
 vendor
-composer.lock.phpunit.result.cache
+composer.lock
+.phpunit.result.cache
