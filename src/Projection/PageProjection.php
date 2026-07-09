@@ -5,6 +5,9 @@ namespace Evoris\Core\Projection;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Evoris\Core\Event\PageAdded;
+use Evoris\Core\Event\PagePublish;
+use Evoris\Core\Event\PageRemoved;
+use Evoris\Core\Event\PageUpdated;
 use Evoris\Core\Id\WebspaceId;
 use Patchlevel\EventSourcing\Attribute\Projector;
 use Patchlevel\EventSourcing\Attribute\Setup;
@@ -15,6 +18,7 @@ use Patchlevel\EventSourcing\Attribute\Teardown;
  * @psalm-type PageData = array{
  *     id: string,
  *     webspace_id: string,
+ *     host: string,
  *     path: string,
  *     title: string,
  *     slug: string,
@@ -86,6 +90,49 @@ final class PageProjection
         );
     }
 
+    #[Subscribe(PageUpdated::class)]
+    public function onPageUpdated(
+        PageUpdated $event,
+    )
+    {
+        $this->connection->update(
+            $this->table(),
+            [
+                'title' => $event->title,
+                'content' => $event->serializedPage,
+                'updated_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ],
+            ['id' => $event->pageId->toString()]
+        );
+    }
+
+    #[Subscribe(PageRemoved::class)]
+    public function onPageRemoved(
+        PageRemoved $event,
+    )
+    {
+        $this->connection->delete(
+            $this->table(),
+            ['id' => $event->pageId->toString()]
+        );
+    }
+
+    #[Subscribe(PagePublish::class)]
+    public function onPagePublish(
+        PagePublish $event,
+    )
+    {
+        $this->connection->update(
+            $this->table(),
+            [
+                'content' => $event->serializedPage,
+                'deployed_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+                'updated_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ],
+            ['id' => $event->pageId->toString()]
+        );
+    }
+
     #[Setup]
     public function create(): void
     {
@@ -100,9 +147,13 @@ final class PageProjection
             content text NOT NULL,
             created_at TIMESTAMP NOT NULL,
             updated_at TIMESTAMP NOT NULL,
-            deployed_at TIMESTAMP NULL
+            deployed_at TIMESTAMP NULL,
+            PRIMARY KEY (id)
             );
         ");
+        $this->connection->executeStatement(
+            "CREATE INDEX IF NOT EXISTS idx_projection_pages_host_path ON {$this->table()} (host, path);"
+        );
     }
 
     #[Teardown]

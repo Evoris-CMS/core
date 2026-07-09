@@ -2,16 +2,16 @@
 
 namespace Evoris\Core\Command;
 
+use Evoris\Core\Id\PageId;
 use Evoris\Core\Id\WebspaceId;
 use Patchlevel\EventSourcing\Attribute\Id;
 
-final class DeployPage
+final readonly class DeployPage
 {
     public function __construct(
         #[Id]
-        public readonly WebspaceId $webspaceId,
-        public readonly string $path,
-        public readonly object $page
+        public WebspaceId $webspaceId,
+        public PageId $pageId,
     )
     {
     }

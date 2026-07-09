@@ -4,8 +4,6 @@ namespace Evoris\Core\Event;
 
 use Evoris\Core\Id\PageId;
 use Evoris\Core\Id\WebspaceId;
-use Evoris\Core\Normalizer\PageNormalizer;
-use Evoris\Core\Page\PageInterface;
 use Patchlevel\EventSourcing\Attribute\Event;
 
 #[Event('evoris.page.added')]

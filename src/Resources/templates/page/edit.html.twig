@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Seite bearbeiten – {{ host }}</title>
+</head>
+<body>
+    <h1>Seite bearbeiten für {{ host }}</h1>
+
+    {% if errors is not empty %}
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if success %}
+        <p>Die Seite wurde erfolgreich gespeichert.</p>
+    {% endif %}
+
+    <form method="post">
+        <p>
+            <label for="title">Titel</label><br>
+            <input type="text" id="title" name="title" value="{{ title }}">
+        </p>
+        <p>
+            <label>Slug</label><br>
+            <input type="text" value="{{ slug }}" readonly disabled>
+        </p>
+        <p>
+            <label for="content">Inhalt</label><br>
+            <textarea id="content" name="content" rows="10" cols="60">{{ content }}</textarea>
+        </p>
+        <p>
+            <button type="submit">Speichern</button>
+        </p>
+    </form>
+
+    <p><a href="{{ path('evoris_list_pages', {webspaceId: webspaceId}) }}">Zurück zur Seitenübersicht</a></p>
+</body>
+</html>

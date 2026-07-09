@@ -10,6 +10,7 @@
   ],
   "require": {
     "php": ">=8.3",
+    "doctrine/dbal": "^3.8 || ^4.0",
     "patchlevel/event-sourcing": "^3.12",
     "symfony/serializer": "^6.4",
     "symfony/http-foundation": "^6.4",
@@ -17,7 +18,8 @@
     "symfony/config": "^6.4",
     "patchlevel/event-sourcing-bundle": "^3.12",
     "twig/twig": "^3.21",
-    "symfony/routing": "^6.4"
+    "symfony/routing": "^6.4",
+    "symfony/http-kernel": "^6.4 || ^7.0"
   },
   "require-dev": {
     "phpunit/phpunit": "^12.3",

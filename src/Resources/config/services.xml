@@ -8,7 +8,7 @@
         <defaults autowire="true" autoconfigure="true" public="false" />
 
         <prototype namespace="Evoris\Core\" resource="../../*">
-            <exclude>../../{DependencyInjection,Resources,Tests}</exclude>
+            <exclude>../../{DependecyInjection,DependencyInjection,Resources,Tests}</exclude>
         </prototype>
     </services>
 </container>
