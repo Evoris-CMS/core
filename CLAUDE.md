@@ -17,7 +17,7 @@ composer install          # install dependencies (composer.lock is gitignored)
 vendor/bin/phpunit        # run tests (PHPUnit ^12, configured via phpunit.xml)
 ```
 
-Unit tests live in `tests/` (namespace `Evoris\Core\Tests\`), mirroring the `src/` structure; shared test doubles go in `tests/Fixtures/`. There is no linter, code-style, static-analysis, or CI configuration in this repo.
+Unit tests live in `tests/` (namespace `Evoris\Core\Tests\`), mirroring the `src/` structure; shared test doubles go in `tests/Fixtures/`. CI runs the test suite on PHP 8.3 and 8.4 for every push to `main` and every pull request (`.github/workflows/ci.yml`). There is no linter, code-style, or static-analysis configuration in this repo.
 
 ## Architecture
 
